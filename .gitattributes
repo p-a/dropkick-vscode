@@ -1,0 +1,2 @@
+vendor/SOURCE text eol=lf
+vendor/*.wasm binary

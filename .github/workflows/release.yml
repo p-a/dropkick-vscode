@@ -1,0 +1,74 @@
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, platform: linux-x64 }
+          - { os: macos-latest, platform: darwin-arm64 }
+          - { os: windows-latest, platform: win32-x64 }
+    runs-on: ${{ matrix.os }}
+    env:
+      PLATFORM: ${{ matrix.platform }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: p-a/dropkick
+          ref: main
+          path: .native
+          fetch-depth: 0
+          ssh-key: ${{ secrets.DROPKICK_READ_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: |
+          tree=$(cat vendor/SOURCE)
+          commit=$(git -C .native log --format="%T %H" | awk -v tree="$tree" '$1==tree && !found {print $2; found=1}')
+          test -n "$commit"
+          git -C .native checkout --detach "$commit"
+          cargo build --locked --release --manifest-path .native/Cargo.toml -p dropkick-cli -p dropkick-lsp
+          npm ci
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            DROPKICK_TEST_CLI="$PWD/.native/target/release/dropkick" npm test
+          fi
+          npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+          node scripts/bundle-tools.mjs .native/target/release
+          mkdir packages
+          npm run package -- --target "$PLATFORM" --ignoreFile native-tools/package.ignore --out "packages/dropkick-$PLATFORM.vsix"
+          python scripts/check-package.py "packages/dropkick-$PLATFORM.vsix" "$PLATFORM"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.platform }}
+          path: packages/*
+          if-no-files-found: error
+  release:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+      - working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum dropkick-* > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes dropkick-* SHA256SUMS

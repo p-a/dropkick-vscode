@@ -1,0 +1,17 @@
+{
+  "execution": [
+    {
+      "name": "branch",
+      "backend": "headless",
+      "start": "start",
+      "stop": "done",
+      "performance": {
+        "baseline": "branch",
+        "maxCycles": 5,
+        "maxBytes": 6,
+        "runs": 3,
+        "regressionTolerance": 0.02
+      }
+    }
+  ]
+}

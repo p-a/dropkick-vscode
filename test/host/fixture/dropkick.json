@@ -1,0 +1,5 @@
+{
+  "entry": "main.asm",
+  "defaultProfile": "dev",
+  "profiles": { "dev": { "defines": ["DEBUG"] } }
+}

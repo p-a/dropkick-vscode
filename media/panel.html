@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-NONCE'; style-src 'nonce-NONCE'">
+<style nonce="NONCE">
+body{padding:24px;color:var(--vscode-foreground);font:13px var(--vscode-font-family)}
+main{max-width:900px;margin:auto} h1{font-size:23px;font-weight:550;margin:8px 0}
+small{font:11px var(--vscode-editor-font-family);letter-spacing:2px;color:var(--vscode-textLink-foreground)}
+#summary{opacity:.9;margin:10px 0 18px} #controls,#legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0}
+button,input,select{background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground);padding:6px;border:1px solid var(--vscode-panel-border);border-radius:3px}
+.actionRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%}.actionRow small{min-width:110px}.actionRow button:focus-visible{outline:2px solid var(--vscode-focusBorder)}
+button{cursor:pointer} button:hover{background:var(--vscode-button-secondaryHoverBackground)}
+canvas{display:block;width:100%;max-width:640px;image-rendering:pixelated;background:#161c26}
+#display{display:flex;gap:16px;align-items:flex-start}#banks{display:grid;grid-template-rows:repeat(4,1fr);align-self:stretch}
+#banks div{border-top:1px solid var(--vscode-panel-border);padding-top:6px;white-space:nowrap}
+pre,#banks{font:12px/1.65 var(--vscode-editor-font-family)}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#info{border-top:1px solid var(--vscode-panel-border);padding:12px 0}
+section{padding:16px;flex:1 1 36%;background:var(--vscode-editorWidget-background);border:1px solid var(--vscode-panel-border);border-radius:8px}section h2{margin:8px 0;font-size:18px}
+#memoryChanges.live{display:flex;min-height:30px;gap:6px;margin:10px 0}
+#memoryChanges button[aria-label]{min-width:28px}
+#memoryChanges button{font:12px var(--vscode-editor-font-family);font-variant-numeric:tabular-nums}
+.swatch::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:baseline;border:1px solid var(--vscode-panel-border)}
+.swatch0::before{background:#0f1a2b}.swatch1::before{background:#51c5e8}.swatch2::before{background:#ffe15a}
+#display.memoryMap canvas{min-width:0;height:auto}
+@media(max-width:440px){
+  body:has(.memoryMap){padding:12px}
+  #display.memoryMap{display:block}
+  #display.memoryMap #banks{display:none}
+  #memoryChanges button{font-size:11px}
+}
+</style></head>
+<body><main><small>DROPKICK / C64</small><h1></h1><div id="summary"></div><div id="controls"></div>
+<div id="memoryChanges"></div>
+<div id="display"><canvas tabindex="0"></canvas><div id="banks"></div></div><div id="legend"></div>
+<pre id="info" aria-live="polite"></pre></main><script nonce="NONCE">const initial=INITIAL_DATA;SCRIPT_BODY</script></body></html>

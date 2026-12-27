@@ -1,0 +1,17 @@
+**/*
+!package.json
+!README.md
+!LICENSE
+!language-configuration.json
+!dist/extension.js
+!dist/assemblerWorker.js
+!dist/editorWorker.js
+!dist/testRunner.js
+!vendor/dropkick_wasm.wasm
+!vendor/dropkick.mjs
+!vendor/SOURCE
+!media/panel.html
+!media/panel.js
+!media/studio.svg
+!schemas/*.json
+!syntaxes/*.json
