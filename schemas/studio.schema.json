@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "required": ["version", "requires", "default", "presets"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "requires": { "type": "string" },
+    "default": { "type": "string" },
+    "presets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profile": { "type": "string" },
+          "target": { "type": "string" },
+          "video": { "enum": ["PAL", "NTSC", "NTSC-OLD", "PAL-N"] },
+          "budget": { "type": "integer", "minimum": 0 },
+          "stopOnEntry": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

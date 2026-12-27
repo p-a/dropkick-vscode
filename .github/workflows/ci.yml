@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Fork and Dependabot PRs cannot access repository secrets.
+      NATIVE_REQUIRED: ${{ github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check out private native source
+        if: env.NATIVE_REQUIRED == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: p-a/dropkick
+          ref: main
+          ssh-key: ${{ secrets.DROPKICK_READ_KEY }}
+          fetch-depth: 0
+          path: .native
+          persist-credentials: false
+      - name: Build pinned native CLI and language server
+        if: env.NATIVE_REQUIRED == 'true'
+        run: |
+          tree=$(cat vendor/SOURCE)
+          commit=$(git -C .native log --format="%T %H" | awk -v tree="$tree" '$1==tree && !found {print $2; found=1}')
+          test -n "$commit" || { echo "::error::Native tree $tree missing from dropkick main"; exit 1; }
+          git -C .native checkout --detach "$commit"
+          cargo build --locked --manifest-path .native/Cargo.toml -p dropkick-cli -p dropkick-lsp
+          test -x .native/target/debug/dropkick
+          test -x .native/target/debug/dropkick-lsp
+          echo "DROPKICK_TEST_CLI=$PWD/.native/target/debug/dropkick" >> "$GITHUB_ENV"
+          echo "DROPKICK_LSP=$PWD/.native/target/debug/dropkick-lsp" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: node scripts/benchmark.mjs
+      - name: Smoke test the WASM-only package
+        run: |
+          npm run package -- --out "$RUNNER_TEMP/dropkick.vsix"
+          python3 scripts/check-package.py "$RUNNER_TEMP/dropkick.vsix"
+      - run: node ../../dist/testRunner.js > performance.json
+        working-directory: test/performance
+        env:
+          DROPKICK_JUNIT: performance.xml
+          DROPKICK_ARTIFACT: performance.build.json
+          DROPKICK_COVERAGE: performance.coverage.json
+          DROPKICK_TRENDS: performance.trends.jsonl
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: performance
+          path: test/performance/performance.*
+
+      - name: Test providers in VS Code with both analysis engines
+        run: |
+          # Install the packaged sandbox helper with its vendor-specified ownership.
+          curl -fsSL --retry 3 https://update.code.visualstudio.com/latest/linux-deb-x64/stable -o "$RUNNER_TEMP/code.deb"
+          sudo apt-get install -y "$RUNNER_TEMP/code.deb"
+          export VSCODE_BIN=/usr/share/code/code
+          test -u /usr/share/code/chrome-sandbox
+          xvfb-run -a npm run test:host
+
+  vice:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: brew install vice
+      - run: |
+          DROPKICK_VICE="$(command -v x64sc)"
+          export DROPKICK_VICE
+          npm run test:vice
+          DROPKICK_NTSC=1 npm run test:vice
+
+  windows-processes:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node --test --test-name-pattern="CLI build|CLI flags|warnings of a successful build|the PRG to run|the problems of a build|a start script" test/extension.test.mjs test/editor.test.mjs test/debugger.test.mjs

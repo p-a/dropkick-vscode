@@ -1,0 +1,268 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Dropkick (6502/6510 KickAssembler)",
+  "scopeName": "source.dropkick",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#preprocessor" },
+    { "include": "#strings" },
+    { "include": "#chars" },
+    { "include": "#pc-assignment" },
+    { "include": "#directives" },
+    { "include": "#multilabels" },
+    { "include": "#explicit-invocations" },
+    { "include": "#labels" },
+    { "include": "#opcode-constants" },
+    { "include": "#mnemonics" },
+    { "include": "#builtin-constants" },
+    { "include": "#builtin-functions" },
+    { "include": "#registers" },
+    { "include": "#numbers" },
+    { "include": "#keywords" },
+    { "include": "#operators" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.dropkick",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.dropkick",
+          "begin": "/\\*",
+          "end": "\\*/",
+          "captures": {
+            "0": { "name": "punctuation.definition.comment.dropkick" }
+          }
+        }
+      ]
+    },
+    "preprocessor": {
+      "patterns": [
+        {
+          "name": "meta.preprocessor.dropkick",
+          "match": "^\\s*(#(?:define|undef|if|elif|else|endif|importif|importonce|import))\\b",
+          "captures": {
+            "1": { "name": "keyword.control.directive.preprocessor.dropkick" }
+          }
+        }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.dropkick",
+      "begin": "@?\"",
+      "end": "\"",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.string.begin.dropkick" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.dropkick" }
+      },
+      "patterns": [
+        {
+          "name": "constant.character.escape.dropkick",
+          "match": "\\\\(?:[bfnrt\"\\\\]|\\$[0-9a-fA-F]{2})"
+        }
+      ]
+    },
+    "chars": {
+      "name": "string.quoted.single.dropkick",
+      "match": "'(?:\\\\(?:[nrt'\\\\]|\\$[0-9a-fA-F]{2})|[^'\\\\])'",
+      "captures": {
+        "0": { "name": "string.quoted.single.dropkick" }
+      }
+    },
+    "pc-assignment": {
+      "match": "^\\s*(\\*)\\s*(=)",
+      "captures": {
+        "1": { "name": "variable.language.pc.dropkick" },
+        "2": { "name": "keyword.operator.assignment.dropkick" }
+      }
+    },
+    "directives": {
+      "patterns": [
+        {
+          "name": "meta.declaration.callable.dropkick",
+          "match": "(\\.(?:macro|function|pseudocommand))\\b\\s*(@?[A-Za-z_][A-Za-z0-9_]*)?",
+          "captures": {
+            "1": { "name": "storage.type.function.dropkick" },
+            "2": { "name": "entity.name.function.dropkick" }
+          }
+        },
+        {
+          "name": "meta.declaration.scope.dropkick",
+          "match": "(\\.(?:struct|namespace|filenamespace|segmentdef|segment))\\b\\s*(@?[A-Za-z_][A-Za-z0-9_]*)?",
+          "captures": {
+            "1": { "name": "storage.type.namespace.dropkick" },
+            "2": { "name": "entity.name.type.dropkick" }
+          }
+        },
+        {
+          "name": "meta.directive.modify.dropkick",
+          "match": "(\\.(?:filemodify|modify))\\b\\s*([A-Za-z_][A-Za-z0-9_]*)?",
+          "captures": {
+            "1": { "name": "keyword.control.directive.modify.dropkick" },
+            "2": { "name": "entity.name.function.modifier.dropkick" }
+          }
+        },
+        {
+          "name": "meta.directive.plugin.dropkick",
+          "match": "(\\.plugin)\\b(?:\\s+(wasm|exec)\\b)?(?:\\s+([A-Za-z_][A-Za-z0-9_]*)\\b)?",
+          "captures": {
+            "1": { "name": "keyword.control.directive.plugin.dropkick" },
+            "2": { "name": "storage.modifier.plugin.dropkick" },
+            "3": { "name": "entity.name.function.plugin.dropkick" }
+          }
+        },
+        {
+          "name": "meta.declaration.variable.dropkick",
+          "match": "(\\.(?:const|var|label))\\b\\s*(@?[A-Za-z_][A-Za-z0-9_]*)?",
+          "captures": {
+            "1": { "name": "storage.type.variable.dropkick" },
+            "2": { "name": "variable.other.definition.dropkick" }
+          }
+        },
+        {
+          "name": "meta.directive.import.dropkick",
+          "match": "(\\.import)\\b\\s*(binary|c64|text|source)?\\b",
+          "captures": {
+            "1": { "name": "keyword.control.directive.import.dropkick" },
+            "2": { "name": "storage.modifier.import.dropkick" }
+          }
+        },
+        {
+          "name": "keyword.control.directive.dropkick",
+          "match": "\\.(?:pc|pseudopc|align|segmentout|file|disk|memblock|zp|define|byte|by|word|wo|dword|dw|text|te|fillword|fill|lohifill|encoding|importonce|eval|if|else|for|while|return|enum|printnow|print|errorif|error|asserterror|assert|break|watch|cpu)\\b"
+        }
+      ]
+    },
+    "multilabels": {
+      "patterns": [
+        {
+          "name": "entity.name.label.multilabel.dropkick",
+          "match": "(?<=^|[\\s{;])(@?![A-Za-z0-9_]*)(:)",
+          "captures": {
+            "1": { "name": "entity.name.label.multilabel.dropkick" },
+            "2": { "name": "punctuation.separator.label.dropkick" }
+          }
+        },
+        {
+          "name": "variable.other.multilabel.dropkick",
+          "match": "(?<![A-Za-z0-9_])![A-Za-z0-9_]*[+-]+"
+        }
+      ]
+    },
+    "explicit-invocations": {
+      "match": "(?<=^|[\\s:])(:[A-Za-z_][A-Za-z0-9_]*)\\b",
+      "captures": {
+        "1": { "name": "entity.name.function.invocation.dropkick" }
+      }
+    },
+    "labels": {
+      "match": "(?<![.@#A-Za-z0-9_])(@?[A-Za-z_][A-Za-z0-9_]*)(:)(?!:)",
+      "captures": {
+        "1": { "name": "entity.name.label.dropkick" },
+        "2": { "name": "punctuation.separator.label.dropkick" }
+      }
+    },
+    "opcode-constants": {
+      "name": "constant.language.opcode.dropkick",
+      "match": "\\b(?:ADC|AND|ASL|BCC|BCS|BEQ|BIT|BMI|BNE|BPL|BRK|BVC|BVS|CLC|CLD|CLI|CLV|CMP|CPX|CPY|DEC|DEX|DEY|EOR|INC|INX|INY|JMP|JSR|LDA|LDX|LDY|LSR|NOP|ORA|PHA|PHP|PLA|PLP|ROL|ROR|RTI|RTS|SBC|SEC|SED|SEI|STA|STX|STY|TAX|TAY|TSX|TXA|TXS|TYA|SLO|RLA|SRE|RRA|SAX|LAX|DCP|ISC|ISB|ANC|ALR|ASR|ARR|AXS|SBX|LAS|AHX|SHA|SHX|SHY|TAS|SHS|XAA|ANE|KIL|JAM|ADCQ|ANDQ|ASLQ|ASRQ|ASW|BITQ|BRA|BSR|CLE|CMPQ|CPZ|DEQ|DEW|DEZ|EOM|EORQ|INQ|INW|INZ|LBCC|LBCS|LBEQ|LBMI|LBNE|LBPL|LBRA|LBVC|LBVS|LDQ|LDZ|LSRQ|MAP|NEG|ORQ|PHW|PHX|PHY|PHZ|PLX|PLY|PLZ|ROLQ|RORQ|ROW|SAC|SBCQ|SEE|SIR|STP|STQ|STZ|TAB|TAZ|TBA|TRB|TSB|TSY|TYS|TZA|WAI|(?:BBR|BBS|RMB|SMB)[0-7])_(?:IMM|ZPX|ZPY|ZP|ABSX|ABSY|ABS|IND|IZPX|IZPY|REL|IZP|ZPREL|INDX|IZ|SPY|LONGZ|LONG)\\b"
+    },
+    "mnemonics": {
+      "patterns": [
+        {
+          "name": "keyword.mnemonic.official.dropkick",
+          "match": "(?i)(?<![.@#A-Za-z0-9_])\\b(adc|and|asl|bcc|bcs|beq|bit|bmi|bne|bpl|brk|bvc|bvs|clc|cld|cli|clv|cmp|cpx|cpy|dec|dex|dey|eor|inc|inx|iny|jmp|jsr|lda|ldx|ldy|lsr|nop|ora|pha|php|pla|plp|rol|ror|rti|rts|sbc|sec|sed|sei|sta|stx|sty|tax|tay|tsx|txa|txs|tya)(?:(\\.)(zpx|zpy|zp|z|absx|absy|abs|a|imm|im))?\\b(?!\\s*:)",
+          "captures": {
+            "1": { "name": "keyword.mnemonic.official.dropkick" },
+            "2": { "name": "punctuation.accessor.addrmode.dropkick" },
+            "3": { "name": "storage.modifier.addrmode.dropkick" }
+          }
+        },
+        {
+          "name": "keyword.mnemonic.illegal.dropkick",
+          "match": "(?i)(?<![.@#A-Za-z0-9_])\\b(slo|rla|sre|rra|sax|lax|dcp|isc|isb|anc|alr|asr|arr|axs|sbx|las|ahx|sha|shx|shy|tas|shs|xaa|ane|kil|jam)(?:(\\.)(zpx|zpy|zp|z|absx|absy|abs|a|imm|im))?\\b(?!\\s*:)",
+          "captures": {
+            "1": { "name": "keyword.mnemonic.illegal.dropkick" },
+            "2": { "name": "punctuation.accessor.addrmode.dropkick" },
+            "3": { "name": "storage.modifier.addrmode.dropkick" }
+          }
+        },
+        {
+          "name": "keyword.mnemonic.extended.dropkick",
+          "match": "(?i)(?<![.@#A-Za-z0-9_])\\b(adcq|andq|aslq|asrq|asw|bitq|bra|bsr|cle|cmpq|cpz|deq|dew|dez|eom|eorq|inq|inw|inz|lbcc|lbcs|lbeq|lbmi|lbne|lbpl|lbra|lbvc|lbvs|ldq|ldz|lsrq|map|neg|orq|phw|phx|phy|phz|plx|ply|plz|rolq|rorq|row|sac|sbcq|see|sir|stp|stq|stz|tab|taz|tba|trb|tsb|tsy|tys|tza|wai|(?:bbr|bbs|rmb|smb)[0-7])(?:(\\.)(zpx|zpy|zp|z|absx|absy|abs|a|imm|im))?\\b(?!\\s*:)",
+          "captures": {
+            "1": { "name": "keyword.mnemonic.extended.dropkick" },
+            "2": { "name": "punctuation.accessor.addrmode.dropkick" },
+            "3": { "name": "storage.modifier.addrmode.dropkick" }
+          }
+        }
+      ]
+    },
+    "builtin-constants": {
+      "patterns": [
+        {
+          "name": "constant.language.color.c64.dropkick",
+          "match": "\\b(?:BLACK|WHITE|RED|CYAN|PURPLE|GREEN|BLUE|YELLOW|ORANGE|BROWN|LIGHT_RED|DARK_GRAY|DARK_GREY|GRAY|GREY|LIGHT_GREEN|LIGHT_BLUE|LIGHT_GRAY|LIGHT_GREY)\\b"
+        },
+        {
+          "name": "constant.language.c64.dropkick",
+          "match": "\\b(?:cmdLineVars|PI|E|AT_NONE|AT_IMMEDIATE|AT_ABSOLUTE|AT_ABSOLUTEX|AT_ABSOLUTEY|AT_INDIRECT|AT_ZEROPAGE|AT_IZEROPAGEX|AT_IZEROPAGEY|BF_KOALA|BF_C64FILE)\\b"
+        },
+        {
+          "name": "constant.language.boolean.dropkick",
+          "match": "\\b(?:true|false)\\b"
+        }
+      ]
+    },
+    "builtin-functions": {
+      "name": "support.function.builtin.dropkick",
+      "match": "(?<![.A-Za-z0-9_])\\b(?:BasicUpstart2|BasicUpstart|LoadSid|LoadBinary|LoadPicture|List|Hashtable|CmdArgument|asmCommandSize|createFile|Vector|Matrix|MoveMatrix|ScaleMatrix|RotationMatrix|PerspectiveMatrix|random|hypot|IEEEremainder|log1p|expm1|cosh|sinh|tanh|toOctalString|sin|cos|tan|asin|acos|atan2|atan|sqrt|cbrt|pow|exp|log10|log|abs|floor|ceil|round|min|max|toRadians|toDegrees|mod|signum|toIntString|toHexString|toBinaryString)\\b(?=\\s*\\()"
+    },
+    "registers": {
+      "match": "(,)\\s*([xXyY])\\b",
+      "captures": {
+        "1": { "name": "punctuation.separator.comma.dropkick" },
+        "2": { "name": "variable.language.register.dropkick" }
+      }
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.dropkick",
+          "match": "\\$[0-9a-fA-F]+"
+        },
+        {
+          "name": "constant.numeric.binary.dropkick",
+          "match": "(?<![A-Za-z0-9_)\\]])%[01]+"
+        },
+        {
+          "name": "constant.numeric.float.dropkick",
+          "match": "\\b\\d+(?:\\.\\d+(?:[eE][+-]?\\d+)?|[eE][+-]?\\d+)\\b"
+        },
+        {
+          "name": "constant.numeric.decimal.dropkick",
+          "match": "\\b\\d+\\b"
+        }
+      ]
+    },
+    "keywords": {
+      "name": "keyword.control.dropkick",
+      "match": "(?<![.A-Za-z0-9_])\\b(?:else|var|virtual)\\b"
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.immediate.dropkick",
+          "match": "#"
+        },
+        {
+          "name": "keyword.operator.dropkick",
+          "match": "<<=|>>=|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|==|!=|<=|>=|<<|>>|&&|\\|\\||\\+\\+|--|[+\\-*/%&|^~<>!?=]"
+        }
+      ]
+    }
+  }
+}

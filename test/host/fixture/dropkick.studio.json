@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "requires": "0.0.1 / analysis 5",
+  "default": "dev",
+  "presets": { "dev": { "profile": "dev" } }
+}

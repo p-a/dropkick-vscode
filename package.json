@@ -1,0 +1,652 @@
+{
+  "name": "dropkick-vscode",
+  "displayName": "Dropkick (C64 6502/6510 Assembler)",
+  "description": "Syntax highlighting, live WebAssembly diagnostics, symbol outline, Go-to-Definition, integrated VICE debugger, quick-start/hot-reload VICE launch, and Ultimate 64 deploy for Dropkick / KickAssembler C64 assembly.",
+  "version": "0.1.0",
+  "publisher": "p-a",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/p-a/dropkick-vscode.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Debuggers",
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "c64",
+    "commodore 64",
+    "6502",
+    "6510",
+    "assembly",
+    "dropkick",
+    "kickassembler",
+    "vice",
+    "debugger",
+    "ultimate64"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Restricted Mode provides syntax highlighting and the open document outline. Trust is required for project access, builds, plugins and debugging.",
+      "restrictedConfigurations": ["dropkick.executablePath","dropkick.vice.path","dropkick.vice.args","dropkick.plugins","dropkick.allowExecPlugins","dropkick.u64.host"]
+    }
+  },
+  "activationEvents": [
+    "workspaceContains:dropkick.json",
+    "onLanguage:dropkick",
+    "onDebugResolve:dropkick-vice"
+  ],
+  "main": "./dist/extension.js",
+  "scripts": {
+    "benchmark":"npm run build && node scripts/benchmark.mjs",
+    "test:vice":"node test/vice.mjs && node --test test/replay.mjs",
+    "test:asm":"node dist/testRunner.js",
+    "test:host": "npm run build && node test/host/run.mjs",
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "sync-dropkick": "bash scripts/sync-dropkick.sh",
+    "vscode:prepublish": "npm run typecheck && npm run build",
+    "package": "npx --yes @vscode/vsce@3.9.2 package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.90.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0"
+  },
+  "contributes": {
+    "viewsContainers":{"activitybar":[{"id":"dropkick","title":"Dropkick","icon":"media/studio.svg"}]},
+    "views":{"dropkick":[{"id":"dropkick.studio","name":"Studio"}]},
+    "walkthroughs":[{"id":"start","title":"Build a C64 program","description":"Assemble, run and inspect a program.","steps":[
+      {"id":"health","title":"Check your environment","description":"[Check tools](command:dropkick.health)","media":{"image":"media/studio.svg","altText":"Dropkick"}},
+      {"id":"project","title":"Start a project","description":"[Create a starter](command:dropkick.newProject)","media":{"image":"media/studio.svg","altText":"Dropkick"}},
+      {"id":"build","title":"Open main.asm and build","description":"[Build](command:dropkick.build)","media":{"image":"media/studio.svg","altText":"Dropkick"}},
+      {"id":"run","title":"Launch VICE","description":"[Debug](command:dropkick.debugVice)","media":{"image":"media/studio.svg","altText":"Dropkick"}}
+    ]}],
+    "jsonValidation": [{"fileMatch":"dropkick.studio.json","url":"./schemas/studio.schema.json"},{"fileMatch":"dropkick.tests.json","url":"./schemas/tests.schema.json"},{"fileMatch":"dropkick.json","url":"./schemas/dropkick.schema.json"}],
+    "languages": [
+      {
+        "id": "dropkick",
+        "aliases": [
+          "Dropkick",
+          "KickAssembler",
+          "C64 Assembly"
+        ],
+        "extensions": [
+          ".asm",
+          ".s",
+          ".lib",
+          ".sym"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "dropkick",
+        "scopeName": "source.dropkick",
+        "path": "./syntaxes/dropkick.tmLanguage.json"
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "dropkick"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "dropkick-vice",
+        "label": "Dropkick (VICE C64 Debugger)",
+        "languages": [
+          "dropkick"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "required": [],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Path to the Dropkick `.asm` entry file (or prebuilt `.prg`) to build and debug. A relative path is relative to the workspace folder (default: `dropkick.entryFile`, or else the active file)."
+              },
+              "prg": {
+                "type": "string",
+                "description": "Optional explicit `.prg` path (skips assembly when combined with `skipBuild: true`)."
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "description": "Pause execution at the program entry point (`BasicUpstart` SYS target or `start`/`main` label).",
+                "default": true
+              },
+              "entryAddress": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "description": "Optional explicit entry breakpoint label name (e.g. `start`) or hex address (e.g. `$1000`)."
+              },
+              "port": {
+                "type": "number",
+                "description": "Optional explicit VICE binary monitor TCP port (ephemeral free port chosen if omitted)."
+              },
+              "keepViceOpen": {
+                "type": "boolean",
+                "description": "Keep VICE running after stopping the VS Code debug session.",
+                "default": false
+              },
+              "skipBuild": {
+                "type": "boolean",
+                "description": "Skip assembling before launching VICE.",
+                "default": false
+              }
+            }
+          },
+          "attach": {
+            "required": [],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Path to the `.asm` entry file of the program that VICE is running, for breakpoints and source lines (default: `dropkick.entryFile` or the active editor)."
+              },
+              "host": {
+                "type": "string",
+                "description": "Host where VICE `-binarymonitor` is listening.",
+                "default": "127.0.0.1"
+              },
+              "port": {
+                "type": "number",
+                "description": "TCP port of VICE `-binarymonitor` (default: `dropkick.vice.binaryMonitorPort`).",
+                "default": 6502
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "name": "Dropkick: Build & Debug in VICE",
+            "type": "dropkick-vice",
+            "request": "launch",
+            "stopOnEntry": true
+          },
+          {
+            "name": "Dropkick: Attach to Running VICE",
+            "type": "dropkick-vice",
+            "request": "attach",
+            "host": "127.0.0.1",
+            "port": 6502
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "Dropkick: Build & Debug in VICE",
+            "description": "Assemble with Dropkick and launch VICE x64sc with integrated debugging",
+            "body": {
+              "name": "Dropkick: Build & Debug in VICE",
+              "type": "dropkick-vice",
+              "request": "launch",
+              "stopOnEntry": true
+            }
+          },
+          {
+            "label": "Dropkick: Attach to VICE Binary Monitor",
+            "description": "Attach to an already-running VICE instance started with -binarymonitor",
+            "body": {
+              "name": "Dropkick: Attach to Running VICE",
+              "type": "dropkick-vice",
+              "request": "attach",
+              "host": "127.0.0.1",
+              "port": 6502
+            }
+          }
+        ]
+      }
+    ],
+    "commands": [
+      {"command": "dropkick.goToIrqHook", "title": "Dropkick: Go to IRQ Hook ($0314)", "icon": "$(go-to-file)", "enablement": "debugType == dropkick-vice && debugState == stopped"},
+      {"command": "dropkick.goToBrkHook", "title": "Dropkick: Go to BRK Hook ($0316)", "icon": "$(go-to-file)", "enablement": "debugType == dropkick-vice && debugState == stopped"},
+      {"command": "dropkick.goToNmiHook", "title": "Dropkick: Go to NMI Hook ($0318)", "icon": "$(go-to-file)", "enablement": "debugType == dropkick-vice && debugState == stopped"},
+      {"command": "dropkick.nextIrq", "title": "Dropkick: Break on Next IRQ", "icon": "$(go-to-file)", "enablement": "debugType == dropkick-vice && debugState == stopped"},
+      {"command": "dropkick.nextNmi", "title": "Dropkick: Break on Next NMI", "icon": "$(go-to-file)", "enablement": "debugType == dropkick-vice && debugState == stopped"},
+      {"command": "dropkick.nextFrame", "title": "Dropkick: Run to Next Frame", "icon": "$(go-to-file)", "enablement": "debugType == dropkick-vice && debugState == stopped"},
+      {"command": "dropkick.finishInterrupt", "title": "Dropkick: Step Over Interrupt Handler", "icon": "$(go-to-file)", "enablement": "debugType == dropkick-vice && debugState == stopped"},
+      {"command": "dropkick.resetCycles", "title": "Dropkick: Reset Step Cycle Counter", "enablement": "debugType == dropkick-vice && debugState == stopped"},
+      {"command": "dropkick.goToPc", "title": "Dropkick: Go to Current Instruction (PC)", "icon": "$(target)", "enablement": "debugType == dropkick-vice && debugState == stopped"},
+      {"command": "dropkick.goToIrq", "title": "Dropkick: Go to IRQ Vector Target", "icon": "$(go-to-file)", "enablement": "debugType == dropkick-vice && debugState == stopped"},
+      {"command": "dropkick.goToNmi", "title": "Dropkick: Go to NMI Vector Target", "icon": "$(go-to-file)", "enablement": "debugType == dropkick-vice && debugState == stopped"},
+      {"command": "dropkick.goToReset", "title": "Dropkick: Go to RESET Vector Target", "icon": "$(go-to-file)", "enablement": "debugType == dropkick-vice && debugState == stopped"},
+
+      {"command":"dropkick.testHistory","title":"Dropkick: Recent Test Results"},
+      {"command":"dropkick.explain","title":"Dropkick: Explain Diagnostic"},
+      {"command":"dropkick.installTools","title":"Dropkick: Install Matching Native Tools"},
+      {"command":"dropkick.rollbackTools","title":"Dropkick: Restore Previous Native Tools"},
+      {"command":"dropkick.buildHistory","title":"Dropkick: Compare Recent Builds"},
+      {"command":"dropkick.extract","title":"Dropkick: Extract Constant, Macro or Subroutine"},
+      {"command":"dropkick.review","title":"Dropkick: Review Optimization Candidates"},
+      {"command":"dropkick.addressing","title":"Dropkick: Explain Addressing Mode"},
+      {"command":"dropkick.health","title":"Dropkick: Check Environment"},
+      {"command":"dropkick.namedTarget","title":"Dropkick: Choose Named Build Target"},
+      {"command": "dropkick.diskDiff", "title": "Dropkick: Compare Disk Contents"},
+      {"command": "dropkick.artifacts", "title": "Dropkick: Browse Build Outputs"},
+      {"command": "dropkick.sizes", "title": "Dropkick: Build Size History"},
+      {"command": "dropkick.openArtifact", "title": "Dropkick: Inspect Offline Artifact"},
+      {"command": "dropkick.exportArtifact", "title": "Dropkick: Export Build Artifact"},
+      {"command": "dropkick.verifyBuild", "title": "Dropkick: Verify Reproducible Build"},
+      {"command": "dropkick.dependencyGraph", "title": "Dropkick: Show Dependency Graph"},
+      {"command": "dropkick.reference", "title": "Dropkick: Search Instructions and Directives"},
+      {"command": "dropkick.zeroPage", "title": "Dropkick: Find Zero Page Space"},
+      {"command": "dropkick.toggleExpansion", "title": "Dropkick: Toggle Inline Expansion"},
+      {"command": "dropkick.inspectExpansion", "title": "Dropkick: Explore Expanded Instructions"},
+      {"command": "dropkick.extractImport", "title": "Dropkick: Extract Selection to Include File"},
+      {"command": "dropkick.migrate", "title": "Dropkick: Check KickAssembler Migration"},
+      {"command":"dropkick.rewind","title":"Dropkick: Time Travel and Bookmarks"},
+      {"command":"dropkick.updateKit","title":"Dropkick: Update Portable Project Kit"},
+      {"command":"dropkick.kit","title":"Dropkick: Export Portable Project Kit and CI"},
+      {"command":"dropkick.preset","title":"Dropkick: Select Studio Preset"},
+      {"command":"dropkick.captureTest","title":"Dropkick: Create Regression Test from Bookmark"},
+      {"command":"dropkick.screenDiff","title":"Dropkick: Save or Compare Paused Screen"},
+      {"command":"dropkick.impact","title":"Dropkick: Inspect Build Impact"},
+      {"command":"dropkick.dashboard","title":"Dropkick: Open Project Dashboard"},
+      {"command":"dropkick.placement","title":"Dropkick: Preview Segment Relocation"},
+      {"command": "dropkick.compareAssets", "title": "Dropkick: Compare Asset Previews"},
+      {"command": "dropkick.convertAsset", "title": "Dropkick: Create Asset Conversion Recipe"},
+      {"command": "dropkick.createDisk", "title": "Dropkick: Create Disk Image Recipe"},
+      {"command":"dropkick.onboard","title":"Dropkick: Discover Project and Import KickAss.cfg"},
+      {"command":"dropkick.compareKick","title":"Dropkick: Compare Project with KickAssembler 5.25"},
+      {"command":"dropkick.patch","title":"Dropkick: Patch Paused VICE from Open Sources"},
+      {"command":"dropkick.undoPatch","title":"Dropkick: Undo Last VICE Patch"},
+      {"command": "dropkick.profile", "title": "Dropkick: Profile Next Instructions"},
+      {"command": "dropkick.record", "title": "Dropkick: Record Step"},
+      {"command": "dropkick.back", "title": "Dropkick: Reverse Recorded Step"},
+      {"command": "dropkick.history", "title": "Dropkick: Show Instruction History"},
+      {"command": "dropkick.compare", "title": "Dropkick: Compare RAM Snapshots"},
+
+      { "command":"dropkick.newProject","title":"Dropkick: New Dropkick Project" },
+      { "command":"dropkick.clean","title":"Dropkick: Clean Build Outputs" },
+      { "command":"dropkick.rebuild","title":"Dropkick: Rebuild" },
+      { "command":"dropkick.liveHardware","title":"Dropkick: Inspect Live C64 Hardware" },
+      { "command":"dropkick.previewMemory","title":"Dropkick: Preview Assembled Memory" },
+      { "command":"dropkick.previewAsset","title":"Dropkick: Preview C64 Asset or Disk" },
+      { "command":"dropkick.visualMemory", "title":"Dropkick: Open Visual Memory Map" },
+      { "command": "dropkick.selectProfile", "title": "Dropkick: Select Build Profile" },
+      { "command": "dropkick.macroExpansion", "title": "Dropkick: Show Macro Expansion" },
+      { "command": "dropkick.generatedAssembly", "title": "Dropkick: Show Generated Assembly" },
+      { "command": "dropkick.assembledBytes", "title": "Dropkick: Show Assembled Bytes" },
+      { "command": "dropkick.preprocessedSource", "title": "Dropkick: Show Preprocessed Source" },
+      { "command": "dropkick.timing", "title": "Dropkick: Analyze Selection Timing" },
+      { "command": "dropkick.memoryMap", "title": "Dropkick: Show Memory Map" },
+      {
+        "command": "dropkick.build",
+        "title": "Dropkick: Build",
+        "icon": "$(tools)"
+      },
+      {
+        "command": "dropkick.runVice",
+        "title": "Dropkick: Build & Run in VICE",
+        "icon": "$(play)"
+      },
+      {
+        "command": "dropkick.debugVice",
+        "title": "Dropkick: Build & Debug in VICE",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "dropkick.runPrgInVice",
+        "title": "Dropkick: Quick-Start PRG in VICE",
+        "icon": "$(play)"
+      },
+      {
+        "command": "dropkick.stopVice",
+        "title": "Dropkick: Stop VICE",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "dropkick.deployU64",
+        "title": "Dropkick: Build & Run on Ultimate 64",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "dropkick.loadU64",
+        "title": "Dropkick: Build & DMA Load on Ultimate 64"
+      },
+      {
+        "command": "dropkick.resetU64",
+        "title": "Dropkick: Reset Ultimate 64",
+        "icon": "$(debug-restart)"
+      },
+      {
+        "command": "dropkick.setU64Password",
+        "title": "Dropkick: Set Ultimate 64 Password"
+      },
+      {
+        "command": "dropkick.clearU64Password",
+        "title": "Dropkick: Clear Ultimate 64 Password"
+      },
+      {
+        "command": "dropkick.selectEntryFile",
+        "title": "Dropkick: Select Entry File"
+      },
+      {
+        "command": "dropkick.showOutput",
+        "title": "Dropkick: Show Output"
+      }
+    ],
+    "menus": {
+      "debug/toolBar": [
+        {"command": "dropkick.goToPc", "when": "debugType == dropkick-vice && debugState == stopped", "group": "navigation@90"}
+      ],
+      "debug/variables/context": [
+        {"command": "dropkick.goToIrqHook", "when": "debugType == dropkick-vice && debugState == stopped && debugProtocolVariableMenuContext == dropkick.goToIrqHook", "group": "inline"},
+        {"command": "dropkick.goToBrkHook", "when": "debugType == dropkick-vice && debugState == stopped && debugProtocolVariableMenuContext == dropkick.goToBrkHook", "group": "inline"},
+        {"command": "dropkick.goToNmiHook", "when": "debugType == dropkick-vice && debugState == stopped && debugProtocolVariableMenuContext == dropkick.goToNmiHook", "group": "inline"},
+        {"command": "dropkick.goToPc", "when": "debugType == dropkick-vice && debugState == stopped && debugProtocolVariableMenuContext == dropkick.goToPc", "group": "inline"},
+        {"command": "dropkick.goToIrq", "when": "debugType == dropkick-vice && debugState == stopped && debugProtocolVariableMenuContext == dropkick.goToIrq", "group": "inline"},
+        {"command": "dropkick.goToNmi", "when": "debugType == dropkick-vice && debugState == stopped && debugProtocolVariableMenuContext == dropkick.goToNmi", "group": "inline"},
+        {"command": "dropkick.goToReset", "when": "debugType == dropkick-vice && debugState == stopped && debugProtocolVariableMenuContext == dropkick.goToReset", "group": "inline"}
+      ],
+      "editor/title": [
+        {
+          "command": "dropkick.build",
+          "when": "resourceLangId == dropkick",
+          "group": "navigation@1"
+        },
+        {
+          "command": "dropkick.runVice",
+          "when": "resourceLangId == dropkick",
+          "group": "navigation@2"
+        },
+        {
+          "command": "dropkick.debugVice",
+          "when": "resourceLangId == dropkick",
+          "group": "navigation@3"
+        },
+        {
+          "command": "dropkick.deployU64",
+          "when": "resourceLangId == dropkick",
+          "group": "navigation@4"
+        }
+      ],
+      "explorer/context": [
+        {"command":"dropkick.previewAsset","when":"resourceExtname =~ /[.](bin|prg|koa|kla|sid|d64|g64|d81|spr|chr)$/i","group":"dropkick"},
+        {
+          "command": "dropkick.runVice",
+          "when": "resourceExtname == .asm || resourceExtname == .s",
+          "group": "dropkick@1"
+        },
+        {
+          "command": "dropkick.debugVice",
+          "when": "resourceExtname == .asm || resourceExtname == .s",
+          "group": "dropkick@2"
+        },
+        {
+          "command": "dropkick.deployU64",
+          "when": "resourceExtname == .asm || resourceExtname == .s",
+          "group": "dropkick@3"
+        },
+        {
+          "command": "dropkick.runPrgInVice",
+          "when": "resourceExtname == .prg",
+          "group": "dropkick@1"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "dropkick.build",
+        "key": "ctrl+alt+b",
+        "mac": "cmd+alt+b",
+        "when": "editorLangId == dropkick"
+      },
+      {
+        "command": "dropkick.runVice",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "editorLangId == dropkick"
+      },
+      {
+        "command": "dropkick.debugVice",
+        "key": "ctrl+alt+d",
+        "mac": "cmd+alt+d",
+        "when": "editorLangId == dropkick"
+      },
+      {
+        "command": "dropkick.deployU64",
+        "key": "ctrl+alt+u",
+        "mac": "cmd+alt+u",
+        "when": "editorLangId == dropkick"
+      }
+    ],
+    "configuration": {
+      "title": "Dropkick",
+      "properties": {
+        "dropkick.tests.onSave":{"scope":"resource","type":"boolean","default":false,"description":"Run affected Dropkick tests on save in trusted projects."},
+        "dropkick.tests.viceOnSave":{"scope":"machine","type":"boolean","default":false,"description":"Allow on-save tests to launch VICE."},
+        "dropkick.vice.registerDisplay": {
+          "type": "string",
+          "enum": ["inline", "statusBar", "both", "off"],
+          "enumDescriptions": [
+            "Show all registers beside the instruction, falling back to the status bar when the source is unavailable.",
+            "Show all registers in the status bar.",
+            "Show PC and flags beside the instruction and all registers in the status bar.",
+            "Hide the register display."
+          ],
+          "default": "inline",
+          "scope": "resource",
+          "description": "Choose where to show CPU registers and flags when VICE pauses."
+        },
+        "dropkick.vice.memoryWatches": {"scope":"resource",
+          "type": "array", "default": [], "items": { "type":"string" },
+          "description": "Persistent memory watches (labels or hexadecimal addresses) in the debugger Variables view."
+        },
+        "dropkick.persistBuildHistory":{"scope":"resource","type":"boolean","default":false,"description":"Keep the last 100 build sizes and digest prefixes in workspace storage."},
+        "dropkick.vice.checkpointInterval":{"scope":"resource","type":"integer","minimum":0,"maximum":20000,"default":0,"description":"Save a snapshot every N profiled instructions on local launches. Retains 32. Zero disables recording."},
+        "dropkick.preset":{"type":"string","default":"","scope":"resource","description":"Preset in dropkick.studio.json."},
+        "dropkick.memory.layout":{"scope":"resource","type":"object","default":{},"description":"Assumed C64 CPU and VIC-II registers for memory planning.","properties":{"ddr":{"type":"integer","minimum":0,"maximum":255},"port":{"type":"integer","minimum":0,"maximum":255},"cia":{"type":"integer","minimum":0,"maximum":255},"pointer":{"type":"integer","minimum":0,"maximum":255},"spriteAddresses":{"type":"array","items":{"type":"integer","minimum":0,"maximum":65535}}}},
+        "dropkick.memory.reserved":{"scope":"resource","type":"array","default":[],"items":{"type":"object","required":["name","start","size"],"properties":{"name":{"type":"string"},"start":{"type":"integer","minimum":0,"maximum":65535},"size":{"type":"integer","minimum":1,"maximum":65536}}},"description":"Reserved memory regions, in bytes."},
+        "dropkick.memory.budgets":{"scope":"resource","type":"object","additionalProperties":{"type":"integer","minimum":0},"default":{},"description":"Byte limits by segment."},
+        "dropkick.incremental":{"scope":"resource","type":"boolean","default":false,"description":"Reuse unchanged seeded, plugin-free assemblies."},
+        "dropkick.buildTarget":{"type":"string","default":"","scope":"resource","description":"Named target in dropkick.json. Overrides the profile."},
+        "dropkick.profile": { "type":"string", "default":"", "scope":"resource", "description":"Build profile in dropkick.json. Empty uses the project default." },
+        "dropkick.format.enabled": {"scope":"resource","type": "boolean", "default": false},
+        "dropkick.inlineExpansion":{"scope":"resource","type":"boolean","default":true,"description":"Show a compact macro expansion at the cursor."},
+        "dropkick.format.style":{"scope":"resource","type":"string","enum":["custom","compact","classic"],"default":"custom"},
+        "dropkick.format.opcodeCase": {"scope":"resource","type": "string", "default": "preserve", "enum": ["preserve", "lower", "upper"]},
+        "dropkick.format.hexCase": {"scope":"resource","type": "string", "default": "preserve", "enum": ["preserve", "lower", "upper"]},
+        "dropkick.format.braces": {"scope":"resource","type": "string", "default": "preserve", "enum": ["preserve", "nextLine"]},
+        "dropkick.format.opcodeColumn": {"scope":"resource","type": "integer", "default": 8, "minimum": 1, "maximum": 160},
+        "dropkick.format.operandColumn": {"scope":"resource","type": "integer", "default": 14, "minimum": 1, "maximum": 160},
+        "dropkick.format.commentColumn": {"scope":"resource","type": "integer", "default": 36, "minimum": 1, "maximum": 160},
+        "dropkick.format.directiveSpace": {"scope":"resource","type": "integer", "default": 1, "minimum": 1, "maximum": 160},
+        "dropkick.analysis.disabled":{"scope":"resource","type":"array","items":{"type":"string"},"default":[],"description":"Hide review codes OPT, INPUT, STORE, LOAD, FLAG, STACK, ZP, SMC, PAGE, DATA or IRQ."},
+        "dropkick.timing.routines":{"scope":"resource","type":"object","default":{},"description":"Static CPU budgets by routine. Stop is exclusive.","additionalProperties":{"type":"object","required":["start","stop"],"properties":{"start":{"type":"string"},"stop":{"type":"string"},"cycles":{"type":"integer","minimum":0},"bytes":{"type":"integer","minimum":0},"startLine":{"type":"integer","minimum":0},"deadlineLine":{"type":"integer","minimum":0}}}},
+        "dropkick.timing.highlightPaths":{"scope":"resource","type":"boolean","default":false,"description":"Highlight best (green), worst (amber) and shared (blue) routine paths."},
+        "dropkick.timing.budget": {"scope":"resource", "type": "integer", "minimum": 0, "default": 0, "description": "Warn above this cycle budget. Zero disables warnings." },
+        "dropkick.timing.badLines": {"scope":"resource", "type": "integer", "minimum": 0, "default": 0, "description": "Estimated bad lines during the selection, 40 bus cycles each." },
+        "dropkick.timing.spriteLines": {"scope":"resource", "type": "integer", "minimum": 0, "default": 0, "description": "Total active sprite scanlines during the selection, two bus cycles each." },
+        "dropkick.inlayHints.addresses": {"scope":"resource",
+          "type": "boolean",
+          "default": false,
+          "description": "Show instruction addresses after successful live assembly."
+        },
+        "dropkick.inlayHints.machineCode": {"scope":"resource",
+          "type": "boolean",
+          "default": false,
+          "description": "Show emitted instruction bytes after successful live assembly."
+        },
+        "dropkick.inlayHints.cycles": {"scope":"resource",
+          "type": "boolean",
+          "default": false,
+          "description": "Show CPU cycles where known after successful live assembly."
+        },
+        "dropkick.languageServer.path": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "description": "Optional dropkick-lsp executable for navigation in trusted workspaces. Leave empty for bundled WASM analysis. Reload the window after changing this setting."
+        },
+        "dropkick.executablePath": {"scope":"machine",
+          "type": "string",
+          "default": "",
+          "description": "Path to the native `dropkick` CLI executable. A relative path is relative to the workspace, and a bare name is searched on PATH. Leave empty to auto-detect on PATH or fall back to the bundled WebAssembly assembler."
+        },
+        "dropkick.preferWasmBuild": {"scope":"resource",
+          "type": "boolean",
+          "default": false,
+          "description": "Always assemble builds with the bundled WebAssembly module instead of invoking the native CLI."
+        },
+        "dropkick.target": {"type":"string","scope":"resource","default":"","description":"Selected build entry overrides the profile. Empty follows project defaults. @active follows the editor."},
+        "dropkick.entryFile": {"scope":"resource",
+          "type": "string",
+          "default": "",
+          "description": "Optional entry `.asm` file path (workspace-relative or absolute) used for live diagnostics, builds and debugging. When empty, the active Dropkick editor file is used. The Explorer context menu always uses the selected file."
+        },
+        "dropkick.outputDir": {"scope":"resource",
+          "type": "string",
+          "default": "build",
+          "description": "Output directory for generated `.prg`, `.vs`, and `.sym` files (relative to the workspace folder, or absolute)."
+        },
+        "dropkick.strictKickass": {"scope":"resource",
+          "type": "boolean",
+          "default": false,
+          "description": "Check compatibility with KickAssembler 5.25 during live checks and builds."
+        },
+        "dropkick.seed": {"scope":"resource",
+          "type": ["integer", "string", "null"],
+          "default": null,
+          "pattern": "^[+-]?[0-9]+$",
+          "description": "Seed for random() and list shuffling. Use a decimal string for signed 64-bit values beyond JavaScript's safe integer range. Leave unset for Dropkick's default sequence."
+        },
+        "dropkick.cmdLineVars": {"scope":"resource",
+          "type": "object",
+          "default": {},
+          "additionalProperties": { "type": "string" },
+          "description": "String variables available through cmdLineVars.get(name), equivalent to :name=value on the CLI."
+        },
+        "dropkick.defines": {"scope":"resource",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Preprocessor symbols passed as `-define <NAME>`."
+        },
+        "dropkick.libDirs": {"scope":"resource",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Additional library search directories passed as `-libdir <DIR>` (relative to workspace root or absolute)."
+        },
+        "dropkick.plugins": {"scope":"resource",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Modifier plugin specifications passed to `-plugin` (e.g. `Exo=exomizer raw -c -o {out} {in}` or `path/to/plugin.wasm`)."
+        },
+        "dropkick.allowExecPlugins": {"scope":"machine",
+          "type": "boolean",
+          "default": false,
+          "description": "Pass `--allow-exec-plugins` to the native Dropkick CLI to allow `.plugin exec` declarations in `.asm` source files."
+        },
+        "dropkick.emitSymbolFile": {"scope":"resource",
+          "type": "boolean",
+          "default": true,
+          "description": "Emit a KickAssembler-compatible `.sym` symbol file on build."
+        },
+        "dropkick.showMemoryMap": {"scope":"resource",
+          "type": "boolean",
+          "default": true,
+          "description": "Print which addresses the program uses to the Dropkick output channel. The native CLI (`-showmem`) also shows the names of memory blocks."
+        },
+        "dropkick.diagnostics.enabled": {"scope":"resource",
+          "type": "boolean",
+          "default": true,
+          "description": "Run live WebAssembly assembly in the background for diagnostics and symbol address resolution."
+        },
+        "dropkick.diagnostics.debounceMs": {"scope":"resource",
+          "type": "number",
+          "default": 250,
+          "minimum": 50,
+          "maximum": 5000,
+          "description": "Debounce delay (ms) before running live WebAssembly diagnostics after edits."
+        },
+        "dropkick.vice.path": {"scope":"machine",
+          "type": "string",
+          "default": "",
+          "description": "Path to VICE `x64sc` executable. Leave empty to auto-detect on PATH or `/Applications/vice*/bin/x64sc` on macOS."
+        },
+        "dropkick.vice.args": {"scope":"resource",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Extra command-line arguments passed to `x64sc` before monitor and autostart arguments."
+        },
+        "dropkick.vice.quickStartMode": {"scope":"resource",
+          "type": "string",
+          "enum": [
+            "hotReload",
+            "inject",
+            "disk",
+            "virtualfs",
+            "plain"
+          ],
+          "enumDescriptions": [
+            "Fast RAM-inject boot + hot-reload subsequent builds directly into the running VICE window via binary monitor.",
+            "Fast RAM-inject autostart (`-autostartprgmode 1 -autostart-warp +autostart-delay-random`).",
+            "Autostart PRG via temporary D64 disk image (`-autostartprgmode 2`).",
+            "Autostart PRG via virtual filesystem (`-autostartprgmode 0`).",
+            "Pass `<file>.prg` directly to `x64sc` without extra autostart flags."
+          ],
+          "default": "hotReload",
+          "description": "How Dropkick quick-starts `.prg` files in VICE."
+        },
+        "dropkick.vice.reuseWindow": {"scope":"resource",
+          "type": "boolean",
+          "default": true,
+          "description": "Close any previously launched managed VICE window before spawning a new one (when not hot-reloading)."
+        },
+        "dropkick.vice.binaryMonitorPort": {"scope":"resource",
+          "type": "number",
+          "default": 6502,
+          "description": "Default TCP port suggested when attaching to an existing VICE `-binarymonitor` instance."
+        },
+        "dropkick.u64.host": {"scope":"resource",
+          "type": "string",
+          "default": "",
+          "description": "Ultimate 64 / 1541 Ultimate-II+ hostname or IP (e.g. `192.168.1.64` or `192.168.1.64:80`)."
+        },
+        "dropkick.u64.timeoutMs": {"scope":"resource",
+          "type": "number",
+          "default": 5000,
+          "minimum": 500,
+          "maximum": 30000,
+          "description": "HTTP timeout in milliseconds for Ultimate 64 REST API requests."
+        },
+        "dropkick.statusBar.enabled": {"scope":"resource",
+          "type": "boolean",
+          "default": true,
+          "description": "Show Build, VICE, Debug, and Ultimate 64 buttons in the VS Code status bar when editing Dropkick files."
+        },
+        "dropkick.codeLens.enabled": {"scope":"resource",
+          "type": "boolean",
+          "default": true,
+          "description": "Show inline `Run in VICE | Debug in VICE | Run on U64` CodeLens actions above the entry point in `.asm` files."
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "entry": {
+      "type": "string"
+    },
+    "output": {
+      "type": "string"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "string",
+          "pattern": "^[+-]?[0-9]+$"
+        }
+      ]
+    },
+    "defines": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "libDirs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "strictKickass": {
+      "type": "boolean"
+    },
+    "defaultProfile": {
+      "type": "string"
+    },
+    "profiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "entry": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "^[+-]?[0-9]+$"
+              }
+            ]
+          },
+          "defines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "libDirs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "strictKickass": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "targets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "entry": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "pattern": "^[+-]?[0-9]+$"
+              }
+            ]
+          },
+          "defines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "libDirs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "strictKickass": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "defaultTarget": {
+      "type": "string"
+    }
+  }
+}
