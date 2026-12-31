@@ -52,6 +52,29 @@ const editAndCheck = (file, text) => nextCheck(() => fake.editDocument(file, tex
 
 // ---- WASM host
 
+test("the bundled engine releases loop locals and preserves Hashtable order", async (t) => {
+  const project = createProject(t, {
+    "main.asm": `* = $1000
+      .var sum=0
+      .for (var i=0; i<500000; i++) {
+        .var temp=i
+        .const local=temp+1
+        .if (true) { .eval sum += local }
+      }
+      .dword sum
+      .var h=Hashtable()
+      .eval h.put("Aa", 1, "BB", 2)
+      .eval h.remove("Aa")
+      .eval h.put("Aa", 3)
+      .byte h.get(h.keys().get(0)), h.get(h.keys().get(1))`,
+  });
+  const result = await assemble(project, "main.asm");
+  assert.equal(result.ok, true, messages(result).join("\n"));
+  const bytes = Buffer.from(result.prg);
+  assert.equal(bytes.readUInt32LE(2), (500000 * 500001 / 2) >>> 0);
+  assert.deepEqual([...bytes.subarray(6)], [2, 3]);
+});
+
 test("overlapping assemblies do not mix up their files", async (t) => {
   const imports = Array.from({ length: 10 }, (_, i) => `part${i}.asm`);
   const project = createProject(t, {
