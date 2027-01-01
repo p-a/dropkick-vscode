@@ -2,7 +2,7 @@
   "name": "dropkick-vscode",
   "displayName": "Dropkick (C64 6502/6510 Assembler)",
   "description": "Syntax highlighting, live WebAssembly diagnostics, symbol outline, Go-to-Definition, integrated VICE debugger, quick-start/hot-reload VICE launch, and Ultimate 64 deploy for Dropkick / KickAssembler C64 assembly.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "p-a",
   "license": "MIT",
   "repository": {

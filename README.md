@@ -2,7 +2,7 @@
 
 Write, build and debug Commodore 64 assembly in VS Code. Dropkick understands KickAssembler syntax, checks your code as you type and builds PRGs and disk images. Connect VICE to step through source, watch CPU registers and inspect memory as it changes.
 
-**[Install in VS Code](#install-in-vs-code)** · [Download a VSIX](#1-download-one-vsix-file) · [![Release v0.1.1](https://img.shields.io/badge/release-v0.1.1-16734b)](https://github.com/p-a/dropkick-vscode/releases/tag/v0.1.1)
+**[Install in VS Code](#install-in-vs-code)** · [Download a VSIX](#1-download-one-vsix-file) · [![Release v0.1.2](https://img.shields.io/badge/release-v0.1.2-16734b)](https://github.com/p-a/dropkick-vscode/releases/tag/v0.1.2)
 
 ## Contents
 
@@ -23,14 +23,14 @@ Use **VS Code desktop 1.90 or later**. The extension includes the [Dropkick asse
 
 Choose the file for the computer running VS Code. On a Mac, check **Apple menu → About This Mac**. Look for an Apple M-series chip or an Intel processor. Save the `.vsix` file as it is. Leave it unopened until step 2.
 
-| Your computer | Download v0.1.1 |
+| Your computer | Download v0.1.2 |
 | --- | --- |
-| Mac with Apple silicon (M-series) | [dropkick-darwin-arm64.vsix](https://github.com/p-a/dropkick-vscode/releases/download/v0.1.1/dropkick-darwin-arm64.vsix) |
-| Mac with an Intel processor | [dropkick-darwin-x64.vsix](https://github.com/p-a/dropkick-vscode/releases/download/v0.1.1/dropkick-darwin-x64.vsix) |
-| Windows x64 (Intel or AMD) | [dropkick-win32-x64.vsix](https://github.com/p-a/dropkick-vscode/releases/download/v0.1.1/dropkick-win32-x64.vsix) |
-| Linux x64 (Intel or AMD) | [dropkick-linux-x64.vsix](https://github.com/p-a/dropkick-vscode/releases/download/v0.1.1/dropkick-linux-x64.vsix) |
+| Mac with Apple silicon (M-series) | [dropkick-darwin-arm64.vsix](https://github.com/p-a/dropkick-vscode/releases/download/v0.1.2/dropkick-darwin-arm64.vsix) |
+| Mac with an Intel processor | [dropkick-darwin-x64.vsix](https://github.com/p-a/dropkick-vscode/releases/download/v0.1.2/dropkick-darwin-x64.vsix) |
+| Windows x64 (Intel or AMD) | [dropkick-win32-x64.vsix](https://github.com/p-a/dropkick-vscode/releases/download/v0.1.2/dropkick-win32-x64.vsix) |
+| Linux x64 (Intel or AMD) | [dropkick-linux-x64.vsix](https://github.com/p-a/dropkick-vscode/releases/download/v0.1.2/dropkick-linux-x64.vsix) |
 
-The [release page](https://github.com/p-a/dropkick-vscode/releases/tag/v0.1.1) lists the same files under **Assets**. Use [SHA256SUMS](https://github.com/p-a/dropkick-vscode/releases/download/v0.1.1/SHA256SUMS) to verify your download.
+The [release page](https://github.com/p-a/dropkick-vscode/releases/tag/v0.1.2) lists the same files under **Assets**. Use [SHA256SUMS](https://github.com/p-a/dropkick-vscode/releases/download/v0.1.2/SHA256SUMS) to verify your download.
 
 ### 2. Install the file
 
@@ -419,7 +419,7 @@ Run **Export Portable Project Kit and CI** in a trusted workspace or `node /path
 ```json
 {
   "version": 1,
-  "requires": "0.1.1 / analysis 5",
+  "requires": "0.1.2 / analysis 5",
   "default": "dev",
   "presets": {
     "dev": {"video": "PAL", "stopOnEntry": true, "budget": 19656},
